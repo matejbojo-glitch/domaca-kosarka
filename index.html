@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#1d2a4d" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" href="./ikona.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="./ikona-180.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<title>Domača košarka</title>
+<style id="zaklep-slog">
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #1d2a4d; color: #fff; font: 18px/1.5 system-ui, sans-serif; }
+form { width: min(20rem, calc(100vw - 3rem)); display: grid; gap: .8rem; }
+form[hidden] { display: none; }
+h1 { margin: 0; font-size: 1.6rem; }
+input, button { font: inherit; padding: .8rem 1rem; border-radius: 12px; border: 0; }
+button { background: #f0803c; color: #1d2a4d; font-weight: 700; }
+input:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+p { margin: 0; min-height: 3em; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<form id="zaklep" hidden>
+  <h1>Domača košarka</h1>
+  <label for="geslo">Geslo</label>
+  <input id="geslo" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required />
+  <button>Odkleni</button>
+  <p id="stanje" role="status"></p>
+</form>
+<script>
+(async () => {
+  const VSEBINA = "vsebina-a1c88253aea0.bin", SOL = "GYsz0MacIOjAJloNr3deWg==", KROGI = 600000;
+  const f = document.getElementById("zaklep"), g = document.getElementById("geslo"), st = document.getElementById("stanje");
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+  // Shrani se samo neizvozljiv ključ, ne geslo.
+  const baza = () => new Promise((da, ne) => { const r = indexedDB.open("domaca-kosarka-kljuc", 1); r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onsuccess = () => da(r.result); r.onerror = () => ne(r.error); });
+  const shramba = async (nacin, delo) => { const b = await baza(); try { return await new Promise((da, ne) => { const t = b.transaction("k", nacin), r = delo(t.objectStore("k")); t.oncomplete = () => da(r.result); t.onerror = t.onabort = () => ne(t.error); }); } finally { b.close(); } };
+  const prenesi = async () => { const r = await fetch(VSEBINA); if (!r.ok) throw new Error("prenos"); return new Uint8Array(await r.arrayBuffer()); };
+  const odpri = async (kljuc, b) => {
+    const cisto = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, kljuc, b.slice(12));
+    const { js, css } = JSON.parse(await new Response(new Blob([cisto]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+    f.remove(); document.getElementById("zaklep-slog").remove();
+    const s = document.createElement("style"); s.textContent = css; document.head.append(s);
+    await import(URL.createObjectURL(new Blob([js], { type: "text/javascript" })));
+  };
+  let shranjen; try { shranjen = await shramba("readonly", (s) => s.get("kljuc")); } catch {}
+  if (shranjen) try { return await odpri(shranjen, await prenesi()); } catch (e) { if (!f.isConnected) throw e; if (e.name !== "OperationError") st.textContent = "Aplikacije ni bilo mogoče prenesti. Preveri internet in poskusi znova."; }
+  f.hidden = false;
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const gumb = f.querySelector("button"); gumb.disabled = true; st.textContent = "Odklepam …";
+    try {
+      const b = await prenesi();
+      const osnova = await crypto.subtle.importKey("raw", new TextEncoder().encode(g.value.toLowerCase().replace(/[^a-z0-9]/g, "")), "PBKDF2", false, ["deriveKey"]);
+      const kljuc = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", iterations: KROGI, salt: Uint8Array.from(atob(SOL), (c) => c.charCodeAt(0)) }, osnova, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      await odpri(kljuc, b);
+      await shramba("readwrite", (s) => s.put(kljuc, "kljuc")).catch(() => {});
+    } catch (x) { if (!f.isConnected) throw x; gumb.disabled = false; st.textContent = x.name === "OperationError" ? "Geslo ni pravilno." : "Aplikacije ni bilo mogoče prenesti. Preveri internet in poskusi znova."; }
+  };
+})();
+</script>
+</body>
+</html>
