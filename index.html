@@ -3,18 +3,19 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#1d2a4d" />
+<meta name="theme-color" content="#1f4fa3" />
 <meta name="robots" content="noindex, nofollow" />
 <link rel="icon" href="./ikona.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="./ikona-180.png" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <title>Domača košarka</title>
 <style id="zaklep-slog">
-body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #1d2a4d; color: #fff; font: 18px/1.5 system-ui, sans-serif; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #1f4fa3; color: #fff; font: 18px/1.5 system-ui, sans-serif; }
 form { width: min(20rem, calc(100vw - 3rem)); display: grid; gap: .8rem; }
 form[hidden] { display: none; }
 h1 { margin: 0; font-size: 1.6rem; }
-input, button { font: inherit; padding: .8rem 1rem; border-radius: 12px; border: 0; }
+form svg { width: 100%; }
+input, button { font: inherit; width: 100%; box-sizing: border-box; padding: .8rem 1rem; border-radius: 12px; border: 0; }
 button { background: #f0803c; color: #1d2a4d; font-weight: 700; }
 input:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 p { margin: 0; min-height: 3em; }
@@ -23,6 +24,7 @@ p { margin: 0; min-height: 3em; }
 <body>
 <div id="root"></div>
 <form id="zaklep" hidden>
+<svg viewBox="0 0 360 165" aria-hidden="true"><path d="M36 150Q130 -46 262 40" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="2 13" stroke-linecap="round"/><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M284 96V170" stroke="#12305f" stroke-width="12"/><rect x="226" y="6" width="116" height="84" rx="7" fill="#fff" stroke="#12305f" stroke-width="5"/><rect x="262" y="38" width="44" height="34" stroke="#f47b32" stroke-width="5"/><path d="M256 98L268 146M270 102L277 148M284 104V149M298 102L291 148M312 98L300 146M259 112Q284 124 309 112M263 128Q284 140 305 128M268 146Q284 154 300 146" stroke="#fff" stroke-width="2.5"/><ellipse cx="284" cy="97" rx="30" ry="7" stroke="#f47b32" stroke-width="6"/></g><g transform="translate(284 62) scale(.5)"><circle r="48" fill="#f47b32"/><path d="M46-14A48 48 0 0 1-37 30.5Q18 38 46-14z" fill="#d85f1b"/><path d="M-34-20Q-26-36-8-39" fill="none" stroke="#ffc08f" stroke-width="6" stroke-linecap="round"/><path d="M-48 0H48M0-48V48M-34-34Q-6 0-34 34M34-34Q6 0 34 34" fill="none" stroke="#54220d" stroke-width="4"/><circle r="48" fill="none" stroke="#54220d" stroke-width="4"/></g></svg>
   <h1>Domača košarka</h1>
   <label for="geslo">Geslo</label>
   <input id="geslo" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required />
@@ -31,7 +33,7 @@ p { margin: 0; min-height: 3em; }
 </form>
 <script>
 (async () => {
-  const VSEBINA = "vsebina-a1c88253aea0.bin", SOL = "GYsz0MacIOjAJloNr3deWg==", KROGI = 600000;
+  const VSEBINA = "vsebina-b17e4e598ded.bin", SOL = "GYsz0MacIOjAJloNr3deWg==", KROGI = 600000;
   const f = document.getElementById("zaklep"), g = document.getElementById("geslo"), st = document.getElementById("stanje");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
   // Shrani se samo neizvozljiv ključ, ne geslo.
