@@ -11,32 +11,26 @@
 <title>Domača košarka</title>
 <style id="zaklep-slog">
 body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #1f4fa3; color: #fff; font: 18px/1.5 system-ui, sans-serif; }
-form { width: min(20rem, calc(100vw - 3rem)); display: grid; gap: .8rem; }
-form[hidden] { display: none; }
+main { width: min(20rem, calc(100vw - 3rem)); display: grid; gap: .8rem; }
+main[hidden] { display: none; }
 h1 { margin: 0; font-size: 1.6rem; }
-form svg { width: 100%; }
-input, button { font: inherit; width: 100%; box-sizing: border-box; padding: .8rem 1rem; border-radius: 12px; border: 0; }
-button { background: #f0803c; color: #1d2a4d; font-weight: 700; }
-input:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+main svg { width: 100%; }
 p { margin: 0; min-height: 3em; }
 </style>
 </head>
 <body>
 <div id="root"></div>
-<form id="zaklep" hidden>
+<main id="zaklep" hidden>
 <svg viewBox="0 0 360 165" aria-hidden="true"><path d="M36 150Q130 -46 262 40" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="2 13" stroke-linecap="round"/><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M284 96V170" stroke="#12305f" stroke-width="12"/><rect x="226" y="6" width="116" height="84" rx="7" fill="#fff" stroke="#12305f" stroke-width="5"/><rect x="262" y="38" width="44" height="34" stroke="#f47b32" stroke-width="5"/><path d="M256 98L268 146M270 102L277 148M284 104V149M298 102L291 148M312 98L300 146M259 112Q284 124 309 112M263 128Q284 140 305 128M268 146Q284 154 300 146" stroke="#fff" stroke-width="2.5"/><ellipse cx="284" cy="97" rx="30" ry="7" stroke="#f47b32" stroke-width="6"/></g><g transform="translate(284 62) scale(.5)"><circle r="48" fill="#f47b32"/><path d="M46-14A48 48 0 0 1-37 30.5Q18 38 46-14z" fill="#d85f1b"/><path d="M-34-20Q-26-36-8-39" fill="none" stroke="#ffc08f" stroke-width="6" stroke-linecap="round"/><path d="M-48 0H48M0-48V48M-34-34Q-6 0-34 34M34-34Q6 0 34 34" fill="none" stroke="#54220d" stroke-width="4"/><circle r="48" fill="none" stroke="#54220d" stroke-width="4"/></g></svg>
   <h1>Domača košarka</h1>
-  <label for="geslo">Geslo</label>
-  <input id="geslo" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required />
-  <button>Odkleni</button>
-  <p id="stanje" role="status"></p>
-</form>
+  <p id="stanje" role="status">Aplikacijo prvič odpri s svojo osebno povezavo. Potem se na tej napravi odpira sama.</p>
+</main>
 <script>
 (async () => {
-  const VSEBINA = "vsebina-ee930aac7422.bin", SOL = "GYsz0MacIOjAJloNr3deWg==", KROGI = 600000;
-  const f = document.getElementById("zaklep"), g = document.getElementById("geslo"), st = document.getElementById("stanje");
+  const VSEBINA = "vsebina-7e281a707ab2.bin", SOL = "GYsz0MacIOjAJloNr3deWg==", KROGI = 600000;
+  const f = document.getElementById("zaklep"), st = document.getElementById("stanje");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
-  // Shrani se samo neizvozljiv ključ, ne geslo.
+  // Shrani se samo neizvozljiv ključ, osebne povezave pa ne.
   const baza = () => new Promise((da, ne) => { const r = indexedDB.open("domaca-kosarka-kljuc", 1); r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onsuccess = () => da(r.result); r.onerror = () => ne(r.error); });
   const shramba = async (nacin, delo) => { const b = await baza(); try { return await new Promise((da, ne) => { const t = b.transaction("k", nacin), r = delo(t.objectStore("k")); t.oncomplete = () => da(r.result); t.onerror = t.onabort = () => ne(t.error); }); } finally { b.close(); } };
   const prenesi = async () => { const r = await fetch(VSEBINA); if (!r.ok) throw new Error("prenos"); return new Uint8Array(await r.arrayBuffer()); };
@@ -47,19 +41,23 @@ p { margin: 0; min-height: 3em; }
     const s = document.createElement("style"); s.textContent = css; document.head.append(s);
     await import(URL.createObjectURL(new Blob([js], { type: "text/javascript" })));
   };
-  let shranjen; try { shranjen = await shramba("readonly", (s) => s.get("kljuc")); } catch {}
-  if (shranjen) try { return await odpri(shranjen, await prenesi()); } catch (e) { if (!f.isConnected) throw e; if (e.name !== "OperationError") st.textContent = "Aplikacije ni bilo mogoče prenesti. Preveri internet in poskusi znova."; }
-  f.hidden = false;
-  f.onsubmit = async (e) => {
-    e.preventDefault(); const gumb = f.querySelector("button"); gumb.disabled = true; st.textContent = "Odklepam …";
-    try {
-      const b = await prenesi();
-      const osnova = await crypto.subtle.importKey("raw", new TextEncoder().encode(g.value.toLowerCase().replace(/[^a-z0-9]/g, "")), "PBKDF2", false, ["deriveKey"]);
-      const kljuc = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", iterations: KROGI, salt: Uint8Array.from(atob(SOL), (c) => c.charCodeAt(0)) }, osnova, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-      await odpri(kljuc, b);
-      await shramba("readwrite", (s) => s.put(kljuc, "kljuc")).catch(() => {});
-    } catch (x) { if (!f.isConnected) throw x; gumb.disabled = false; st.textContent = x.name === "OperationError" ? "Geslo ni pravilno." : "Aplikacije ni bilo mogoče prenesti. Preveri internet in poskusi znova."; }
-  };
+  // Del naslova za # brskalnik ne pošlje strežniku. Po odprtju ga odstranimo iz naslovne vrstice.
+  const oseben = location.hash.slice(1).toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (oseben) history.replaceState(null, "", location.pathname);
+  try {
+    let kljuc; try { kljuc = await shramba("readonly", (s) => s.get("kljuc")); } catch {}
+    if (kljuc) try { return await odpri(kljuc, await prenesi()); } catch (e) { if (!f.isConnected || e.name !== "OperationError") throw e; }
+    if (!oseben) { f.hidden = false; return; }
+    const b = await prenesi();
+    const osnova = await crypto.subtle.importKey("raw", new TextEncoder().encode(oseben), "PBKDF2", false, ["deriveKey"]);
+    kljuc = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", iterations: KROGI, salt: Uint8Array.from(atob(SOL), (c) => c.charCodeAt(0)) }, osnova, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    await odpri(kljuc, b);
+    await shramba("readwrite", (s) => s.put(kljuc, "kljuc")).catch(() => {});
+  } catch (e) {
+    if (!f.isConnected) throw e;
+    f.hidden = false;
+    st.textContent = e.name === "OperationError" ? "Ta osebna povezava ni pravilna. Preveri, ali je kopirana v celoti." : "Aplikacije ni bilo mogoče prenesti. Preveri internet in jo odpri znova.";
+  }
 })();
 </script>
 </body>
